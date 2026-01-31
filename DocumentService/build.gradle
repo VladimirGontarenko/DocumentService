@@ -22,7 +22,7 @@ repositories {
 dependencies {
 
     implementation 'org.springframework.boot:spring-boot-starter-web'
-
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
@@ -41,11 +41,54 @@ dependencies {
     testImplementation 'org.testcontainers:junit-jupiter:1.19.3'
     testImplementation 'org.awaitility:awaitility:4.2.0'
     testImplementation 'com.h2database:h2'
+
+    testImplementation 'org.assertj:assertj-core:3.24.2'
+    testImplementation 'org.mockito:mockito-core:5.5.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.5.0'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed", "standardOut", "standardError"
+        exceptionFormat "full"
+    }
+    systemProperty "spring.profiles.active", "test"
+
+    filter {
+        includeTestsMatching "*Test"
+        includeTestsMatching "*IntegrationTest"
+    }
+
     finalizedBy jacocoTestReport
+}
+
+task integrationTest(type: Test) {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+    systemProperty "spring.profiles.active", "test"
+
+    filter {
+        includeTestsMatching "*IntegrationTest"
+    }
+
+    shouldRunAfter test
+}
+
+task unitTest(type: Test) {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+
+    filter {
+        includeTestsMatching "*Test"
+        excludeTestsMatching "*IntegrationTest"
+    }
 }
 
 jacocoTestReport {
@@ -68,7 +111,8 @@ jacocoTestReport {
     }
 }
 
-check.dependsOn jacocoTestReport
+check.dependsOn integrationTest
+jacocoTestReport.dependsOn test
 
 bootJar {
     archiveFileName = "${project.name}.jar"

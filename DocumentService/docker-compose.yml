@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: document-service-db
+    environment:
+      POSTGRES_DB: document_service
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d document_service"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - document-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: document-service-app
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/document_service
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      BATCH_SIZE: 100
+      SUBMIT_WORKER_ENABLED: "true"
+      SUBMIT_WORKER_INTERVAL: 5000
+      APPROVE_WORKER_ENABLED: "true"
+      APPROVE_WORKER_INTERVAL: 10000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - document-network
+    restart: unless-stopped
+
+networks:
+  document-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

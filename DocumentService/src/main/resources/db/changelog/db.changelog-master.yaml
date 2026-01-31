@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+      file: changelog/001-initial-schema.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changelog/002-add-indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changelog/003-add-constraints.sql
+      relativeToChangelogFile: true
